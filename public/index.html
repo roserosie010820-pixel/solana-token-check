@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>换币前查一查</title>
+<style>
+  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; color: #1a1a1a; }
+  h1 { font-size: 24px; margin: 0 0 8px; }
+  p.sub { color: #555; margin: 0 0 24px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; font-size: 16px; padding: 12px; border: 1px solid #bbb; border-radius: 8px; }
+  button { font-size: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
+  #result { margin-top: 24px; }
+  .verdict { font-size: 40px; font-weight: 800; margin: 8px 0; }
+  .verdict.SAFE { color: #0a7a2e; }
+  .verdict.CAUTION { color: #b26a00; }
+  .verdict.AVOID { color: #c00; }
+  .check { border-top: 1px solid #eee; padding: 12px 0; }
+  .check .v { float: right; color: #555; }
+  footer { margin-top: 40px; font-size: 12px; color: #777; }
+  footer .attr { font-size: 10px; }
+  .note { font-size: 13px; color: #555; }
+  .status { color: #b26a00; }
+</style>
+</head>
+<body>
+<h1>换币前查一查</h1>
+<p class="sub">贴一个 Solana token 地址，30 秒告诉你换币安不安全。不用接钱包，不用注册。</p>
+<form id="check-form">
+  <input id="token-input" type="text" placeholder="贴 token 地址，例如 EPjF…wyTDt1v" autocomplete="off" spellcheck="false">
+  <button type="submit">查一下</button>
+</form>
+<div id="result" aria-live="polite"></div>
+<footer>
+  <p class="attr">Powered by CoinGecko</p>
+  <p class="attr">Data by Coingecko API</p>
+  <p class="note">结论由本项目自算，非 CoinGecko 字段。数据来自 CoinGecko API 与 Solana 链上数据。</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
