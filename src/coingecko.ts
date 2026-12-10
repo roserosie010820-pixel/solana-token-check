@@ -2,10 +2,12 @@
 // Node built-in fetch only, zero third-party deps. Runs on Node >= 22
 // (type stripping: this file is erasable TypeScript only — no enums,
 // no namespaces, no parameter properties).
-// Auth: x-cg-api-key header, key read from .env (COINGECKO_API_KEY).
+// Auth: x-cg-pro-api-key header, key read from .env (COINGECKO_API_KEY).
+// Pro/Analyst key: use pro-api.coingecko.com (the public api.coingecko.com
+// domain hangs for this key in this environment — verified 2026-12-09).
 // The key is NEVER logged, NEVER written to any output file.
 
-export const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
+export const COINGECKO_BASE = "https://pro-api.coingecko.com/api/v3";
 export const NETWORK = "solana";
 
 // Analyst plan: 500k calls / month, 500 RPM. This product calls the API
@@ -21,7 +23,7 @@ async function cgGet(path: string, apiKey: string): Promise<unknown> {
   const res = await fetch(`${COINGECKO_BASE}${path}`, {
     headers: {
       accept: "application/json",
-      "x-cg-api-key": apiKey,
+      "x-cg-pro-api-key": apiKey,
     },
   });
   if (!res.ok) {
@@ -100,7 +102,11 @@ export function readTopPoolAddresses(payload: unknown): string[] {
   return arr
     .map((p) => {
       if (typeof p !== "object" || p === null) return "";
-      return String((p as Record<string, unknown>).id ?? "");
+      const id = String((p as Record<string, unknown>).id ?? "");
+      // top_pools ids are "{network}_{pool_address}" (e.g. solana_GCiM...);
+      // pool endpoints take the bare address, so strip the network prefix.
+      const cut = id.indexOf("_");
+      return cut >= 0 ? id.slice(cut + 1) : id;
     })
     .filter((id) => id.length > 0);
 }
