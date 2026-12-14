@@ -1,42 +1,70 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>换币前查一查</title>
+<title>Token Check — is this Solana token safe to swap into?</title>
 <style>
-  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; max-width: 640px; margin: 0 auto; padding: 24px 16px; color: #1a1a1a; }
-  h1 { font-size: 24px; margin: 0 0 8px; }
-  p.sub { color: #555; margin: 0 0 24px; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; font-size: 16px; padding: 12px; border: 1px solid #bbb; border-radius: 8px; }
-  button { font-size: 16px; padding: 12px 20px; border: 0; border-radius: 8px; background: #111; color: #fff; cursor: pointer; }
-  #result { margin-top: 24px; }
-  .verdict { font-size: 40px; font-weight: 800; margin: 8px 0; }
-  .verdict.SAFE { color: #0a7a2e; }
-  .verdict.CAUTION { color: #b26a00; }
-  .verdict.AVOID { color: #c00; }
-  .check { border-top: 1px solid #eee; padding: 12px 0; }
-  .check .v { float: right; color: #555; }
-  footer { margin-top: 40px; font-size: 12px; color: #777; }
-  footer .attr { font-size: 10px; }
-  .note { font-size: 13px; color: #555; }
-  .status { color: #b26a00; }
+  :root{--bg:#0a0e14;--panel:#11161f;--panel2:#161c28;--line:#232b3a;--text:#e6edf3;--muted:#8b949e;--green:#14f195;--purple:#9945ff;--red:#ff6b6b;--amber:#ffb454}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(800px 380px at 85% -10%,rgba(153,69,255,.18),transparent),radial-gradient(650px 340px at 0% 0%,rgba(20,241,149,.10),transparent),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:34px 20px 48px}
+  .kicker{color:var(--green);font-size:12px;letter-spacing:.18em;text-transform:uppercase;font-weight:700}
+  h1{font-size:34px;margin:6px 0 8px}
+  .sub{color:var(--muted);line-height:1.6;margin:0 0 20px}
+  form{display:flex;gap:10px;flex-wrap:wrap}
+  input{flex:1;min-width:260px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:14px 16px;font-size:15px;font-family:ui-monospace,monospace}
+  input:focus{outline:2px solid var(--green);outline-offset:1px}
+  button{background:linear-gradient(90deg,var(--green),#0fd07e);color:#04150c;border:0;border-radius:12px;padding:14px 24px;font-size:15px;font-weight:750;cursor:pointer}
+  button:disabled{opacity:.55;cursor:wait}
+  .examples{margin:12px 2px 0;color:var(--muted);font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .chip{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:5px 12px;font-size:13px;cursor:pointer;font-weight:500}
+  .chip:hover{border-color:var(--green)}
+  #result{margin-top:22px}
+  .verdict-card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:22px}
+  .token-line{color:var(--muted);font-size:14px}
+  .token-line b{color:var(--text);font-size:17px}
+  .verdict{font-size:46px;font-weight:850;margin:8px 0 2px;letter-spacing:.01em}
+  .verdict.SAFE{color:var(--green)} .verdict.CAUTION{color:var(--amber)} .verdict.AVOID{color:var(--red)}
+  .verdict-zh{font-size:17px;color:var(--muted);margin-bottom:14px}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:14px 0}
+  .stat{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .stat .k{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .stat .v{font-size:16px;font-weight:650;font-variant-numeric:tabular-nums;margin-top:2px}
+  .check{display:flex;gap:12px;padding:13px 2px;border-top:1px solid var(--line);align-items:flex-start}
+  .pill{flex:none;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;margin-top:2px}
+  .pill.pass{background:rgba(20,241,149,.13);color:var(--green)}
+  .pill.watch{background:rgba(255,180,84,.14);color:var(--amber)}
+  .pill.flag{background:rgba(255,107,107,.14);color:var(--red)}
+  .pill.unknown{background:rgba(139,148,158,.16);color:var(--muted)}
+  .check .body{flex:1;line-height:1.5}
+  .check .label{font-weight:650}
+  .check .plain{color:var(--muted);font-size:13px}
+  .check .val{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+  .note{color:var(--muted);font-size:13px;line-height:1.65;margin-top:16px}
+  .attr{font-size:11px;color:var(--muted);margin-top:22px}
+  .err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.4);color:#ffb3b3;border-radius:12px;padding:14px}
+  .loading{color:var(--muted);text-align:center;padding:28px 0}
 </style>
 </head>
 <body>
-<h1>换币前查一查</h1>
-<p class="sub">贴一个 Solana token 地址，30 秒告诉你换币安不安全。不用接钱包，不用注册。</p>
-<form id="check-form">
-  <input id="token-input" type="text" placeholder="贴 token 地址，例如 EPjF…wyTDt1v" autocomplete="off" spellcheck="false">
-  <button type="submit">查一下</button>
-</form>
-<div id="result" aria-live="polite"></div>
-<footer>
-  <p class="attr">Powered by CoinGecko</p>
-  <p class="attr">Data by Coingecko API</p>
-  <p class="note">结论由本项目自算，非 CoinGecko 字段。数据来自 CoinGecko API 与 Solana 链上数据。</p>
-</footer>
+<div class="wrap">
+  <div class="kicker">Solana · Consumer safety · 30 seconds</div>
+  <h1>Token Check <span lang="zh-CN" style="font-size:22px;color:var(--muted)">换币前查一查</span></h1>
+  <p class="sub">Paste a Solana token address. Get a plain-language verdict — <b>SAFE / CAUTION / AVOID</b> — from 7 live checks: liquidity, pool age, mint &amp; freeze authority, holder concentration, sell pressure, pool quality. No wallet, no signup.</p>
+  <form id="check-form">
+    <input id="token-input" type="text" placeholder="Token address, e.g. EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" autocomplete="off" spellcheck="false">
+    <button id="go" type="submit">Check</button>
+  </form>
+  <div class="examples">Try:
+    <button class="chip" data-addr="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC</button>
+    <button class="chip" data-addr="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK</button>
+    <button class="chip" data-addr="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP</button>
+  </div>
+  <div id="result" aria-live="polite"></div>
+  <p class="note">Verdict and checks are computed by this project from CoinGecko data — not a CoinGecko field, and not financial advice. Missing data is labelled "没取到 / not fetched" and counts against the verdict, never silently passed.</p>
+  <p class="attr">Powered by CoinGecko · Data by Coingecko API · Endpoints: tokens/{address}, tokens/{address}/info, pools/{pool}, tokens/{address}/top_holders</p>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

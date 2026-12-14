@@ -1,56 +1,63 @@
-// 换币前 token 检查 — 前端骨架（实现 ①）。
-// 已有：地址格式校验、结论渲染（7 项检查 + verdict 大字）。
-// 待实现 ②：checkToken() 接通端点链（token info → top pools → top holders → OHLCV），
-// 现在提交只会显示“未接通”状态，不编假结论、不编假数字。
-
+// Token Check frontend: address -> /api/check -> verdict + 7 checks.
+// The API key never reaches the browser; the server does the CoinGecko calls.
 const form = document.getElementById("check-form");
 const input = document.getElementById("token-input");
 const result = document.getElementById("result");
+const go = document.getElementById("go");
 
-const VERDICT_TEXT = {
-  SAFE: "可以换",
-  CAUTION: "小心点再换",
-  AVOID: "别换",
-};
-
-const LEVEL_TEXT = { pass: "没问题", watch: "要注意", flag: "有风险", unknown: "没取到" };
+const VERDICT_TEXT = { SAFE: "可以换 · OK to swap", CAUTION: "小心点再换 · Swap with care", AVOID: "别换 · Do not swap" };
+const LEVEL_TEXT = { pass: "没问题 OK", watch: "要注意 Watch", flag: "有风险 Risk", unknown: "没取到 N/A" };
+const fmtBig = n => n == null ? "—" : "$" + (n >= 1e9 ? (n/1e9).toFixed(2)+"B" : n >= 1e6 ? (n/1e6).toFixed(2)+"M" : n >= 1e3 ? (n/1e3).toFixed(1)+"K" : n.toFixed(2));
 
 function isValidAddress(addr) {
-  // Solana 地址：base58，32–44 位
   return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(addr);
 }
 
-function renderVerdict(verdict, checks) {
-  const rows = checks
-    .map(
-      (c) =>
-        `<div class="check"><span class="v">${c.value} · ${LEVEL_TEXT[c.level]}</span><strong>${c.label}</strong><br>${c.plain}<br><span class="note">来源：${c.source}</span></div>`,
-    )
-    .join("");
-  result.innerHTML =
-    `<div class="verdict ${verdict}">${verdict} · ${VERDICT_TEXT[verdict]}</div>` +
-    `<p class="note">结论由本项目自算，非 CoinGecko 字段。</p>` +
-    rows;
+function render(d) {
+  const rows = d.checks.map(c => `
+    <div class="check">
+      <span class="pill ${c.level}">${LEVEL_TEXT[c.level]}</span>
+      <div class="body"><span class="label">${c.label}</span><br><span class="plain">${c.plain} · 来源 ${c.source}</span></div>
+      <span class="val">${c.value}</span>
+    </div>`).join("");
+  result.innerHTML = `
+    <div class="verdict-card">
+      <div class="token-line"><b>${d.name} (${d.symbol})</b> · ${d.address.slice(0,6)}…${d.address.slice(-4)} · checked ${new Date(d.checkedAt).toLocaleTimeString()}</div>
+      <div class="verdict ${d.verdict}">${d.verdict}</div>
+      <div class="verdict-zh">${VERDICT_TEXT[d.verdict]}</div>
+      <div class="stats">
+        <div class="stat"><div class="k">Price</div><div class="v">${d.priceUsd==null?"—":"$"+d.priceUsd.toLocaleString(undefined,{maximumFractionDigits:6})}</div></div>
+        <div class="stat"><div class="k">FDV</div><div class="v">${fmtBig(d.fdvUsd)}</div></div>
+        <div class="stat"><div class="k">Volume 24h</div><div class="v">${fmtBig(d.volume24hUsd)}</div></div>
+      </div>
+      ${rows}
+    </div>`;
 }
 
 async function checkToken(address) {
-  // 实现 ② 接通：先跑 scripts/endpoint-chain.ts 验过的端点链，
-  // 再把 7 项检查 + verdict 渲染到这里。
-  throw new Error("端点链未接通（实现 ②）");
+  const r = await fetch(`/api/check?address=${encodeURIComponent(address)}`);
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d;
 }
 
-form.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const address = input.value.trim();
+async function run(address) {
   if (!isValidAddress(address)) {
-    result.innerHTML = `<p class="status">这个地址看起来不对：Solana token 地址是 32–44 位字母数字，请重新贴一个。</p>`;
+    result.innerHTML = `<div class="err">这个地址看起来不对：Solana token 地址是 32–44 位 base58 字符，请重新贴一个。</div>`;
     return;
   }
-  result.innerHTML = `<p class="status">正在查……</p>`;
+  go.disabled = true;
+  result.innerHTML = `<div class="loading">正在查 7 项… checking liquidity, authorities, holders…</div>`;
   try {
-    const { verdict, checks } = await checkToken(address);
-    renderVerdict(verdict, checks);
+    render(await checkToken(address));
   } catch (err) {
-    result.innerHTML = `<p class="status">现在查不了：${err.message}</p>`;
+    result.innerHTML = `<div class="err">现在查不了：${err.message}</div>`;
+  } finally {
+    go.disabled = false;
   }
-});
+}
+
+form.addEventListener("submit", e => { e.preventDefault(); run(input.value.trim()); });
+for (const chip of document.querySelectorAll(".chip")) {
+  chip.addEventListener("click", () => { input.value = chip.dataset.addr; run(chip.dataset.addr); });
+}

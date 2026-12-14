@@ -62,11 +62,11 @@ export function runChecks(d: TokenData, now: Date = new Date()): CheckResult[] {
   if (d.topPoolReserveUsd === null) {
     out.push(unknown("liquidity", "池子里的钱够不够", "顶上池子的钱数这次没取到，先当要注意看", "tokens / top_pools"));
   } else if (d.topPoolReserveUsd < THRESHOLDS.liquidityFlagUsd) {
-    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱太少，换大额可能滑点很大、甚至换不出去", level: "flag", value: `$${d.topPoolReserveUsd.toLocaleString()}`, source: "tokens / top_pools" });
+    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱太少，换大额可能滑点很大、甚至换不出去", level: "flag", value: `$${d.topPoolReserveUsd.toLocaleString(undefined,{maximumFractionDigits:0})}`, source: "tokens / top_pools" });
   } else if (d.topPoolReserveUsd < THRESHOLDS.liquidityWatchUsd) {
-    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱不算多，换大额要小心滑点", level: "watch", value: `$${d.topPoolReserveUsd.toLocaleString()}`, source: "tokens / top_pools" });
+    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱不算多，换大额要小心滑点", level: "watch", value: `$${d.topPoolReserveUsd.toLocaleString(undefined,{maximumFractionDigits:0})}`, source: "tokens / top_pools" });
   } else {
-    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱够用", level: "pass", value: `$${d.topPoolReserveUsd.toLocaleString()}`, source: "tokens / top_pools" });
+    out.push({ id: "liquidity", label: "池子里的钱够不够", plain: "顶上池子里的钱够用", level: "pass", value: `$${d.topPoolReserveUsd.toLocaleString(undefined,{maximumFractionDigits:0})}`, source: "tokens / top_pools" });
   }
 
   // 2 池龄：池子创建时间
@@ -125,11 +125,11 @@ export function runChecks(d: TokenData, now: Date = new Date()): CheckResult[] {
 
   // 7 池子质量：megafilter good_gt_score
   if (d.goodGtScore === null) {
-    out.push(unknown("pool_quality", "池子质量过不过关", "megafilter 评分这次没取到，先当要注意看", "megafilter"));
+    out.push(unknown("pool_quality", "池子质量过不过关", "GT 质量评分这次没取到，先当要注意看", "megafilter"));
   } else if (!d.goodGtScore) {
-    out.push({ id: "pool_quality", label: "池子质量过不过关", plain: "这个池子没通过质量筛查", level: "flag", value: "未通过", source: "megafilter" });
+    out.push({ id: "pool_quality", label: "池子质量过不过关", plain: "这个池子没通过质量筛查", level: "flag", value: "未通过", source: "GT score" });
   } else {
-    out.push({ id: "pool_quality", label: "池子质量过不过关", plain: "池子通过了质量筛查", level: "pass", value: "通过", source: "megafilter" });
+    out.push({ id: "pool_quality", label: "池子质量过不过关", plain: "池子通过了质量筛查", level: "pass", value: "通过", source: "GT score" });
   }
 
   return out;
@@ -147,13 +147,15 @@ export function computeVerdict(results: CheckResult[]): Verdict {
   if ((mintFlag && holdersFlag) || (ageFlag && liqFlag) || qualityFlag) {
     return "AVOID";
   }
+  const flags = results.filter((r) => r.level === "flag").length;
   const issues = results.filter(
     (r) => r.level === "watch" || r.level === "flag",
   ).length;
   const unknowns = results.filter((r) => r.level === "unknown").length;
-  // 数据缺失不算通过：缺失项也计入要注意的数量
-  const total = issues + unknowns;
-  if (total === 0) return "SAFE";
-  if (total <= 2) return "CAUTION";
-  return "AVOID";
+  // 数据缺失不算通过：缺失项也计入要注意的数量。
+  // AVOID 需要硬旗组合（上）或 3 项以上 flag；单项 flag（如 USDC 的
+  // mint/freeze 权限本就存在）只到 CAUTION，不一票否决老牌 token。
+  if (flags >= 3) return "AVOID";
+  if (issues + unknowns === 0) return "SAFE";
+  return "CAUTION";
 }

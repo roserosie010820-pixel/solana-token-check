@@ -74,3 +74,16 @@ verdict 规则（写死，`src/checks.ts`）：AVOID = 任一硬旗（mint 未�
 - 赛道：Long Tail: Consumer Apps（CoinGecko API × Superteam Solana 黑客松）
 - 提交截止：2026-12-15 23:59 UTC（= 12-16 07:59 CST，推算；提交前在提交页再核一次）；内部线 12-15 20:00 CST 前
 - 仓库：本仓库（2026-12-08 新建）；远端 GitHub 待建（见实现交回）
+
+## Run it (implementation ②, 2026-12-14)
+
+```bash
+cp .env.example .env   # shared Analyst key, never committed
+npm run serve          # http://127.0.0.1:5175/
+```
+
+Paste a Solana token address (or tap USDC / BONK / JUP) and get
+SAFE / CAUTION / AVOID from 7 live checks: top-pool liquidity, pool age
+(oldest top pool), mint authority, freeze authority, top-10 holder share,
+24h sell pressure, GT quality score. Missing data counts against the
+verdict, never silently passes. Key stays server-side.
